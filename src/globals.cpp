@@ -108,6 +108,11 @@ const int DEBUG_TIMEOUT = 1000;  // Timeout in milliseconds for debug prints
 extern const int AUTON_ROUTINE = 2;  // Quad + Toggle, R start tile
 extern const std::uint32_t AUTON_PRACTICE_HOLD_MS = 1000;
 
+// Which end of the robot the claw is on. Autonomous always drives claw-first, so
+// place the robot with the CLAW facing the first Goal. true = front, false = back.
+// Turns are the same either way; only the drive direction flips.
+extern const bool CLAW_ON_FRONT = true;
+
 // ---------------------------------------
 // ROBOT PARTS
 // ---------------------------------------

@@ -16,14 +16,14 @@
  *  - Turns are measured from the intended heading, so errors no longer add up.
  *  - Motions that are blocked end early (stall detection) instead of timing out.
  *
- * CLAW ON THE BACK, NO INTAKE:
- *  The floor intake roller was removed (it did not work). The claw is on the BACK of
- *  the robot and only grips Pins that are STANDING UP. So every routine drives
- *  claw-first, which means backwards: START THE ROBOT WITH ITS CLAW (BACK) FACING
- *  THE FIRST GOAL. Relative to the old front-first routines the robot is placed
- *  turned 180 deg; every drive is reversed and every turn is unchanged, so the
- *  robot covers exactly the same path over the field and all distances/angles
- *  below keep their meaning ("inches toward the Goal/Pin").
+ * CLAW SIDE, NO INTAKE:
+ *  The floor intake roller was removed (it did not work). The claw only grips Pins
+ *  that are STANDING UP, so every routine drives claw-first: START THE ROBOT WITH
+ *  ITS CLAW FACING THE FIRST GOAL. Which end the claw is on is CLAW_ON_FRONT in
+ *  globals.cpp. Flipping it reverses every claw-relative drive and leaves every turn
+ *  unchanged: the robot is simply placed turned 180 deg, and it covers exactly the
+ *  same path over the field. All distances/angles below keep their meaning
+ *  ("inches toward the Goal/Pin")
  *  Pins are taken precisely: the arm is fully down and the claw open BEFORE the
  *  last few inches, which are driven slowly so the Pin is not knocked over.
  * */
@@ -92,7 +92,7 @@ namespace AutonTuning {
 	constexpr double LIFT_CLEAR_DEG             = 25.0;  // claw is off the Pin above this: safe to back away
 	constexpr double LOWER_BEFORE_GOAL_IN       = 4.0;   // start lowering this far before the Goal (0 = lower on arrival)
 
-	// Precise claw pickup of a standing Pin (claw is on the back)
+	// Precise claw pickup of a standing Pin
 	constexpr double PIN_SLOW_ZONE_IN           = 6.0;   // last inches into a Pin are driven slowly
 	constexpr double PIN_APPROACH_POWER         = 35.0;  // slow enough not to knock the Pin over
 	constexpr std::uint32_t ARM_DOWN_WAIT_MS    = 700;   // arm must be down before the slow zone
@@ -153,10 +153,16 @@ MotionOptions chained(double max_power) {
 // MANIPULATOR HELPERS
 // ---------------------------------------
 
-// The claw is on the back: "toward" the claw is reverse. These keep every routine
-// written as "inches toward the Goal/Pin" (positive) or "away from it" (negative).
+// +1 if driving toward the claw is driving forward (claw on the front), -1 if it is
+// reversing (claw on the back). See CLAW_ON_FRONT in globals.cpp.
+double claw_dir() {
+	return CLAW_ON_FRONT ? 1.0 : -1.0;
+}
+
+// These keep every routine written as "inches toward the Goal/Pin" (positive) or
+// "away from it" (negative), whichever end the claw is on.
 bool drive_claw_first(double inches, const MotionOptions &opts) {
-	return drive_distance(-inches, opts);
+	return drive_distance(claw_dir() * inches, opts);
 }
 
 // Robot is at the Goal (claw over it). Lower to release height, open the claw and
@@ -221,12 +227,14 @@ void approach_goal(double drive_in, double max_power) {
 
 // Push the Toggle over, then back off so neither the Toggle (<SC4>) nor the
 // Perimeter (<SC8>) is touched when auton ends.
-// The robot arrives back-first, so the push is backwards with the arm raised to
-// carry height (claw clear of the Toggle).
+// The robot arrives claw-first, so the push is toward the claw with the arm raised
+// to carry height (claw clear of the Toggle).
 void flip_toggle() {
 	lift_set_target(LIFT_CARRY_DEG);
-	drive_timed(-75, -75, 300);  // bump the toggle
-	drive_timed(-40, -40, 150);  // keep pressure to finish the flip
+	const int bump = static_cast<int>(75 * claw_dir());
+	const int hold = static_cast<int>(40 * claw_dir());
+	drive_timed(bump, bump, 300);  // bump the toggle
+	drive_timed(hold, hold, 150);  // keep pressure to finish the flip
 	drive_claw_first(CLEAR_PERIMETER_IN, power(80.0));  // same clearance as the other routine ends
 }
 
@@ -288,7 +296,7 @@ void auton_awp_two_goal_split(double side_sign) {
 	// Pin #2 -> stack on the Short Neutral Goal
 	turn_relative(TURN_TO_SECOND_PIN_DEG * side_sign);
 	grab_pin(TO_SECOND_PIN_IN, 75.0);
-	turn_to_point(short_goal.x, short_goal.y, true);  // claw (back) toward the Goal
+	turn_to_point(short_goal.x, short_goal.y, !CLAW_ON_FRONT);  // claw toward the Goal
 	const Pose here = get_pose();
 	approach_goal(std::hypot(short_goal.x - here.x, short_goal.y - here.y), 80.0);  // lowers near the Goal
 	place_pin();

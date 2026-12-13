@@ -82,6 +82,7 @@ extern const int DEBUG_TIMEOUT;
 
 extern const int AUTON_ROUTINE;                    // index into AUTON_NAMES (src/auton.cpp)
 extern const std::uint32_t AUTON_PRACTICE_HOLD_MS; // practice: hold A this long to run it
+extern const bool CLAW_ON_FRONT;                  // claw end; autonomous drives claw-first
 
 // ---------------------------------------
 // ROBOT PARTS
